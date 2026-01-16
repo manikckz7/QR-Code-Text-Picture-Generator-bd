@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium QR Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Hind+Siliguri:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', 'Hind Siliguri', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+        }
+        .main-title {
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+        .tab-active {
+            background: #4f46e5;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+        }
+        #reader {
+            border-radius: 15px !important;
+            border: none !important;
+            overflow: hidden;
+        }
+        #reader video { border-radius: 15px; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 10px; }
+    </style>
+</head>
+<body class="p-4 md:p-10 flex justify-center items-start">
+
+    <div class="w-full max-w-6xl space-y-8">
+        
+        <div class="flex flex-col md:flex-row justify-between items-center gap-6 glass-card p-6 border-b-4 border-indigo-500">
+            <div class="text-center md:text-left">
+                <h1 class="text-3xl md:text-5xl main-title tracking-tight">QR Code Text & Picture Generator</h1>
+                <p class="text-gray-400 mt-2 text-sm md:text-base">সহজে কিউআর কোড জেনারেট এবং স্ক্যান করুন</p>
+            </div>
+
+            <div class="flex items-center gap-4 bg-white/5 p-3 rounded-2xl border border-white/10">
+                <div class="text-right">
+                    <p class="text-xs text-indigo-400 font-bold uppercase">Developed By</p>
+                    <h3 class="font-bold text-lg">Arja Manik Chakma</h3> </div>
+                <img src="my.png.png" 
+                     alt="Admin" 
+                     class="w-14 h-14 rounded-xl object-cover border-2 border-indigo-500">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="flex p-1 bg-black/30 rounded-2xl w-fit mx-auto md:mx-0">
+                    <button onclick="switchTab('gen')" id="btn-gen" class="px-8 py-3 rounded-xl transition-all tab-active font-semibold">
+                        <i class="fas fa-magic mr-2"></i> জেনারেটর
+                    </button>
+                    <button onclick="switchTab('scan')" id="btn-scan" class="px-8 py-3 rounded-xl transition-all font-semibold">
+                        <i class="fas fa-expand mr-2"></i> স্ক্যানার
+                    </button>
+                </div>
+
+                <div id="section-gen" class="glass-card p-8 space-y-6 animate-fade-in">
+                    <div>
+                        <label class="block mb-2 text-gray-300 font-medium text-sm italic">Enter text or image URL:</label>
+                        <textarea id="qrInput" rows="4" 
+                            class="w-full bg-black/40 border border-white/10 rounded-2xl p-4 focus:border-indigo-500 outline-none transition text-lg"
+                            placeholder="এখানে কিছু লিখুন বা ছবির লিংক দিন..."></textarea>
+                    </div>
+
+                    <button onclick="generateQR()" class="w-full bg-indigo-600 hover:bg-indigo-700 py-4 rounded-2xl font-bold text-lg transition-transform active:scale-95 shadow-xl">
+                        জেনারেট করুন <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+
+                    <div id="qrResultWrap" class="hidden flex-col items-center bg-white/5 p-8 rounded-3xl border border-indigo-500/20">
+                        <div class="bg-white p-3 rounded-2xl shadow-2xl">
+                            <img id="qrImage" src="" alt="QR Code" class="w-48 h-48">
+                        </div>
+                        <button onclick="downloadQR()" class="mt-6 bg-emerald-500 hover:bg-emerald-600 px-10 py-3 rounded-xl font-bold transition flex items-center">
+                            <i class="fas fa-download mr-2"></i> ডাউনলোড করুন
+                        </button>
+                    </div>
+                </div>
+
+                <div id="section-scan" class="hidden glass-card p-6 animate-fade-in">
+                    <div id="reader" class="w-full"></div>
+                    
+                    <div id="scanResBox" class="hidden mt-6 p-5 bg-indigo-900/30 border border-indigo-400/30 rounded-2xl">
+                        <h4 class="text-indigo-300 text-xs font-bold uppercase mb-2">Scan Result Found:</h4>
+                        <p id="scanResText" class="text-white text-xl break-all font-mono"></p>
+                        <div class="mt-4 flex gap-3">
+                            <button onclick="copyScanText()" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg text-sm transition">কপি করুন</button>
+                            <a id="scanLink" href="#" target="_blank" class="hidden bg-blue-600 px-4 py-2 rounded-lg text-sm font-bold">ওপেন লিংক</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="glass-card p-6 flex flex-col max-h-[700px]">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-history text-indigo-400"></i> হিস্টোরি
+                    </h3>
+                    <button onclick="clearHistory()" class="text-red-400 hover:text-red-300 text-sm">Clear All</button>
+                </div>
+                
+                <div id="historyList" class="space-y-4 overflow-y-auto pr-2">
+                    </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let scanner = null;
+
+        function switchTab(type) {
+            const isGen = type === 'gen';
+            document.getElementById('section-gen').classList.toggle('hidden', !isGen);
+            document.getElementById('section-scan').classList.toggle('hidden', isGen);
+            document.getElementById('btn-gen').classList.toggle('tab-active', isGen);
+            document.getElementById('btn-scan').classList.toggle('tab-active', !isGen);
+            
+            if(!isGen) startScanner();
+            else stopScanner();
+        }
+
+        function generateQR() {
+            const text = document.getElementById('qrInput').value.trim();
+            if(!text) return alert("কিছু লিখুন!");
+
+            const url = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(text)}`;
+            const img = document.getElementById('qrImage');
+            
+            img.src = url;
+            img.onload = () => {
+                document.getElementById('qrResultWrap').classList.remove('hidden');
+                document.getElementById('qrResultWrap').classList.add('flex');
+                saveToHistory(text, 'gen');
+            }
+        }
+
+        async function downloadQR() {
+            const imgUrl = document.getElementById('qrImage').src;
+            const res = await fetch(imgUrl);
+            const blob = await res.blob();
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'QR_Export.png';
+            link.click();
+        }
+
+        function startScanner() {
+            if(scanner) return;
+            scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+            scanner.render(onScanSuccess);
+        }
+
+        function stopScanner() {
+            if(scanner) {
+                scanner.clear();
+                scanner = null;
+            }
+        }
+
+        function onScanSuccess(decodedText) {
+            document.getElementById('scanResBox').classList.remove('hidden');
+            document.getElementById('scanResText').innerText = decodedText;
+            
+            const link = document.getElementById('scanLink');
+            if(decodedText.startsWith('http')) {
+                link.href = decodedText;
+                link.classList.remove('hidden');
+            } else {
+                link.classList.add('hidden');
+            }
+            saveToHistory(decodedText, 'scan');
+            if(navigator.vibrate) navigator.vibrate(100);
+        }
+
+        function saveToHistory(text, type) {
+            let logs = JSON.parse(localStorage.getItem('qr_logs')) || [];
+            if(logs.length > 0 && logs[0].content === text) return;
+            
+            logs.unshift({
+                content: text,
+                type: type,
+                time: new Date().toLocaleString('bn-BD')
+            });
+            localStorage.setItem('qr_logs', JSON.stringify(logs.slice(0, 20))); // Keep last 20
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const logs = JSON.parse(localStorage.getItem('qr_logs')) || [];
+            const list = document.getElementById('historyList');
+            list.innerHTML = logs.map(log => `
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/5 group hover:border-indigo-500/50 transition">
+                    <p class="text-xs font-bold text-indigo-400 mb-1">${log.type === 'gen' ? 'GENERATED' : 'SCANNED'}</p>
+                    <p class="text-sm truncate opacity-80">${log.content}</p>
+                    <p class="text-[10px] text-gray-500 mt-2">${log.time}</p>
+                </div>
+            `).join('') || '<p class="text-center text-gray-500 mt-10">কোনো ইতিহাস নেই</p>';
+        }
+
+        function copyScanText() {
+            navigator.clipboard.writeText(document.getElementById('scanResText').innerText);
+            alert("কপি হয়েছে!");
+        }
+
+        function clearHistory() {
+            if(confirm("সব ডিলিট করবেন?")) {
+                localStorage.removeItem('qr_logs');
+                renderHistory();
+            }
+        }
+
+        window.onload = renderHistory;
+    </script>
+</body>
+</html>
